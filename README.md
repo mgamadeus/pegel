@@ -17,7 +17,7 @@ Unpack it, move Pegel to Applications, open it. It is signed and checked by Appl
 - **AirPlay to several speakers at once**, in step, each with its own level, about half a second behind the Mac. The Mac itself
   is silent meanwhile; the volume keys move all speakers together. An Apple TV wants a pairing with a code first.
 - **Volume keys for interfaces that have none** (many USB audio interfaces): needs the driver "Proxy Audio Device" from
-  [mgamadeus/proxy-audio-device](https://github.com/mgamadeus/proxy-audio-device), which has to be built and installed
+  [mgamadeus/proxy-audio-device](https://github.com/mgamadeus/proxy-audio-device/tree/mg/fixes), which has to be built and installed
   separately. Everything else works without it.
 
 macOS asks for *System Audio Recording* and *Local Network* when AirPlay is first used, and for *Accessibility* only if the
