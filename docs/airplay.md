@@ -36,7 +36,7 @@ device, read by an IOProc and converted with `AVAudioConverter` to 44.1 kHz 16 b
 ### The sender (`AirPlaySender.swift`)
 
 One `cliairplay` process per speaker (Music Assistant, GPL-3.0, a separate program in the bundle;
-`fetch-cliairplay.sh` pins version and SHA-256). Its interface, as far as Pegel uses it:
+`scripts/fetch-cliairplay.sh` pins version and SHA-256). Its interface, as far as Pegel uses it:
 
     cliairplay --protocol auto --timing ntp --port <port> --volume <0-100> --if <local address>
                --cmdpipe <fifo> --client-name Pegel --txt "<the receiver's Bonjour TXT, k=v …>"

@@ -2,7 +2,7 @@
 # Fetches the AirPlay sender Pegel starts for each speaker: cliairplay from Music Assistant
 # (https://github.com/music-assistant/airplay-cli, GPL-3.0). Version and check sum are pinned here.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 version="v0.5.29"
 expected="7157121c94e9a38bcc824b0c8028ff1e87d3420612d3b2910399c20792396a97"

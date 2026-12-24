@@ -18,7 +18,7 @@ onto a grey plate of their own (seen here: the knob small and doubled inside a l
 delivery of this icon was such an `.icns` and looked wrong for that reason.
 
 What the system wants is a `.icon` package: flat layers that fill the canvas, the plate's colour as a
-value in `icon.json`. `make-app.sh` hands it to `actool`, which writes `Assets.car` (named in Info.plist
+value in `icon.json`. `scripts/build-app.sh` hands it to `actool`, which writes `Assets.car` (named in Info.plist
 as `CFBundleIconName`) and, on its own, a `Pegel.icns` for systems before macOS 26.
 
 ## Changing it
@@ -28,5 +28,5 @@ as `CFBundleIconName`) and, on its own, a `Pegel.icns` for systems before macOS 
 - Draw shapes as **filled paths**, not as strokes: a stroked open arc came out of `actool` with a faint
   line between its ends. Gradients in the SVG are kept.
 - The gloss on the arc is switched off (`"specular": false` for its group); the knob keeps it.
-- Look at the result without installing: compile as `make-app.sh` does and view the `Pegel.icns` it writes
+- Look at the result without installing: compile as `scripts/build-app.sh` does and view the `Pegel.icns` it writes
   (`iconutil -c iconset Pegel.icns -o out.iconset`).

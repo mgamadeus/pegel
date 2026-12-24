@@ -1,0 +1,8 @@
+.build/
+build/
+vendor/
+.DS_Store
+__pycache__/
+# This person and this Mac; never committed.
+CLAUDE.local.md
+.claude/settings.local.json

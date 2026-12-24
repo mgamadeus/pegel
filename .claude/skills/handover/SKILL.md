@@ -13,12 +13,12 @@ conversation, not a memory, not a scratch folder.
 | What happened | Goes into |
 |---|---|
 | Behaviour of the app or the AirPlay path changed | `docs/pegel.md` or `docs/airplay.md`, the section that describes it |
-| The driver changed | `docs/driver.md`: "What this fork carries", and the correction moves from "still open" to "what was done" with its result |
+| The driver has to change | not here: its own repository, `mgamadeus/proxy-audio-device`, branch `mg/fixes` |
 | Something was tried, with whatever result | `docs/testing.md` "What was checked" (date, how it was shown), or the limits of the page concerned |
 | A new check, option or environment variable | `docs/testing.md`; the test script if it can run unattended |
 | The owner decided something | `docs/roadmap.md` "Decided", with the date; the open item goes |
 | New open work, or an item done | `docs/roadmap.md` |
-| A mistake that cost time and can be made again | `docs/fork.md` "What went wrong, and what it taught" |
+| A mistake that cost time and can be made again | "Pitfalls that were hit" in `docs/pegel.md`, or the page concerned |
 | A procedure that had to be explained twice | a skill in `.claude/skills/<name>/SKILL.md`, and its row in `CLAUDE.md` |
 | Anything about the owner's Mac, home, accounts or habits; what was installed, started, replaced; what the owner was asked and has not answered | `CLAUDE.local.md` (history: one dated line per operation) |
 
@@ -28,8 +28,7 @@ the session. When a fact stops being true, correct the line instead of adding a 
 ## Before the commit
 
     git status --short
-    Pegel/tests/run-standin-tests.sh            # if the app's AirPlay code or its test modes changed
-    bash tests/run-audio-wake-tests.sh && bash tests/run-audio-latency-tests.sh    # if the driver changed
+    tests/run-standin-tests.sh            # if the app's AirPlay code or its test modes changed
 
 Personal data stays out of tracked files. Check what you add:
 
@@ -42,8 +41,8 @@ file names inside quoted logs (`git grep -i`). Screenshots that show device name
 
 In English: a subject that says what changed, a body that says why and how it was checked ("checked
 against a stand-in", "seen with a real sender halted for a second", "not verified: needs …"). One topic per
-commit. No amend, no rebase of existing commits. Push (`git push origin mg/fixes`) only when the owner
-asked for it; the fork is public, so the check above comes first.
+commit. No amend, no rebase of existing commits. Push (`git push origin main`) after the check above: the repository is
+public. Publishing a release needs the owner's word.
 
 ## The state of the Mac
 

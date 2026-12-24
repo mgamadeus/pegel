@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key><string>Pegel</string>
+    <key>CFBundleIconFile</key><string>Pegel</string>
+    <key>CFBundleIconName</key><string>Pegel</string>
+    <key>CFBundleIdentifier</key><string>net.gerdan.Pegel</string>
+    <key>CFBundleName</key><string>Pegel</string>
+    <key>CFBundleDisplayName</key><string>Pegel</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+    <key>CFBundleVersion</key><string>@BUILD@</string>
+    <key>PegelCommit</key><string>@COMMIT@</string>
+    <key>LSMinimumSystemVersion</key><string>14.4</string>
+    <key>LSUIElement</key><true/>
+    <key>NSAudioCaptureUsageDescription</key><string>Pegel sendet den Ton des Mac an AirPlay-Lautsprecher.</string>
+    <key>NSLocalNetworkUsageDescription</key><string>Pegel findet AirPlay-Lautsprecher im Netzwerk und sendet den Ton des Mac an sie.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_airplay._tcp</string>
+        <string>_raop._tcp</string>
+    </array>
+    <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+    <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>

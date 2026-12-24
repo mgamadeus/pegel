@@ -22,26 +22,25 @@ that part is in [airplay.md](airplay.md).
 
 ## Layout
 
-    Pegel/
-      Package.swift            SwiftPM, one executable target, no dependencies
-      make-app.sh              builds, assembles and signs build/Pegel.app
-      install-app.sh           make-app.sh, then installs /Applications/Pegel.app and starts it
-      fetch-cliairplay.sh      downloads the pinned AirPlay sender into vendor/ (not in git)
-      Sources/Pegel/
-        main.swift             entry; the command line modes for checks (below)
-        StatusMenu.swift       StatusMenuController: builds the menu, the item views, the preview mode
-        AudioModel.swift       the state the menu shows and every action behind it (@MainActor)
-        AudioSystem.swift      thin wrapper around Core Audio: devices, defaults, level, mute, listeners
-        ProxyControl.swift     the driver's box protocol (see driver.md)
-        DeviceStyle.swift      title, subtitle and symbol per device; the green; the round badge; the menu bar mark
-        SystemSoundMenu.swift  operates the system's Sound menu through Accessibility (AirPlay, old way)
-        SystemAudioTap.swift   captures the system's sound            ┐
-        AirPlayReceivers.swift finds receivers (Bonjour)              │
-        AirPlaySender.swift    one sender process                     ├ airplay.md
-        AirPlayEngine.swift    the common timeline                    │
-        AirPlayPairing.swift   pairing with a code, the keychain      ┘
-      design/logo/             the app icon (Pegel.icon, Icon Composer format) and the drawings (README there)
-      tests/                   stand-in sender and checks, see testing.md
+    Package.swift            SwiftPM, one executable target, no dependencies
+    VERSION                  the version, the only place it is written
+    scripts/                 build-app.sh, install-local.sh, release.sh, fetch-cliairplay.sh (pinned AirPlay sender into vendor/)
+    support/                 Info.plist template, entitlements
+    Sources/Pegel/
+      main.swift             entry; the command line modes for checks (below)
+      StatusMenu.swift       StatusMenuController: builds the menu, the item views, the preview mode
+      AudioModel.swift       the state the menu shows and every action behind it (@MainActor)
+      AudioSystem.swift      thin wrapper around Core Audio: devices, defaults, level, mute, listeners
+      ProxyControl.swift     the driver's box protocol (driver.md in the driver's repository)
+      DeviceStyle.swift      title, subtitle and symbol per device; the green; the round badge; the menu bar mark
+      SystemSoundMenu.swift  operates the system's Sound menu through Accessibility (AirPlay, old way)
+      SystemAudioTap.swift   captures the system's sound            ┐
+      AirPlayReceivers.swift finds receivers (Bonjour)              │
+      AirPlaySender.swift    one sender process                     ├ airplay.md
+      AirPlayEngine.swift    the common timeline                    │
+      AirPlayPairing.swift   pairing with a code, the keychain      ┘
+    design/logo/             the app icon (Pegel.icon, Icon Composer format) and the drawings (README there)
+    tests/                   stand-in sender and checks, see testing.md
 
 ## How the parts work together
 
@@ -93,7 +92,7 @@ A binary started from `.build/` instead of the app bundle uses the domain `Pegel
   `onMainRunLoop { … }` (`RunLoop.main.perform(inModes: [.common])` plus `CFRunLoopWakeUp`). Core Audio
   listeners are on their own queue (`AudioSystem.listen`), not on the main queue, for the same reason.
 - **The app icon must be a `.icon` package, not a hand-made `.icns`**: since macOS 26 the system puts an
-  icon that brings its own plate onto a grey plate of its own. See `Pegel/design/logo/README.md`.
+  icon that brings its own plate onto a grey plate of its own. See `design/logo/README.md`.
 - **A dark capsule over the menu bar mark is not Pegel's.** macOS draws its "Now Playing" capsule
   (accessibility identifier `live-activity-pill-com.apple.MediaRemoteUIService`, about 60 pt wide, also
   while a player is only paused) at the left end of the status items, and on macOS 27.2 it lies *over* the
@@ -112,30 +111,29 @@ A binary started from `.build/` instead of the app bundle uses the domain `Pegel
 
 ## Build, run, look at it
 
-All commands on this page are run in `Pegel/`.
+All commands are run in the repository root. `$DRIVER` is a checkout of the driver's repository.
 
     swift build -c release --arch arm64       # the bare binary .build/out/Products/Release/Pegel, for the command line modes
-    ./make-app.sh                 # build/Pegel.app, signed with the local Developer ID (ad hoc if there is none)
-    ./install-app.sh              # the same, then installed as /Applications/Pegel.app and started
-    ./install-app.sh --login-item # ... and registered to start at login
+    scripts/build-app.sh                 # build/app.noindex/Pegel.app, signed with the local Developer ID (ad hoc if there is none)
+    scripts/install-local.sh              # the same, then installed as /Applications/Pegel.app and started
+    scripts/install-local.sh --login-item # ... and registered to start at login
 
-- **The app in use is `/Applications/Pegel.app`.** Only `install-app.sh` touches it: it ends the running
+- **The app in use is `/Applications/Pegel.app`.** Only `scripts/install-local.sh` touches it: it ends the running
   Pegel, replaces the bundle, removes the one in `build/` (so only one `Pegel.app` exists on the Mac) and
   starts the installed app. No `sudo` is needed.
-- `build/Pegel.app` from `make-app.sh` is a bundle for checks on the side. It has the same bundle ID and
-  signature, hence the same permissions. Remove it when done (`rm -rf build/Pegel.app`): two bundles with
+- `build/app.noindex/Pegel.app` from `scripts/build-app.sh` is a bundle for checks on the side. It has the same bundle ID and
+  signature, hence the same permissions. Remove it when done (`rm -rf build/app.noindex/Pegel.app`): two bundles with
   one ID confuse `open -b` and Spotlight.
 - The bundle says what it was built from:
-  `defaults read /Applications/Pegel.app/Contents/Info PegelCommit` (a `+` marks uncommitted changes in
-  `Pegel/`); the build number is the count of commits.
+  `defaults read /Applications/Pegel.app/Contents/Info PegelCommit` (a `+` marks uncommitted changes); the build number is the count of commits.
 - **Start at login** belongs to the bundle's path: `/Applications/Pegel.app/Contents/MacOS/Pegel
   --login-item on | off | status`, or the switch in the menu.
 
 **Replacing the running app** (it is the owner's daily tool, so check the state afterwards):
 
     pgrep -lf "Pegel.app/Contents/MacOS/cliairplay"      # any line: it is sending to a speaker right now
-    ./install-app.sh
-    osascript -e 'get volume settings'; ../build/padctl status
+    scripts/install-local.sh
+    osascript -e 'get volume settings'; $DRIVER/build/padctl status
 
 Ending it while it sends stops the sound on the speakers; it puts the Mac's level back on the way out.
 
@@ -167,9 +165,10 @@ transport, level, the proxy's target), `--login-item on | off | status`, `--menu
 
 ## Signing and permissions
 
-- `make-app.sh` signs the sender (`--identifier net.gerdan.Pegel.cliairplay`) and then the app with the first
-  "Developer ID Application" identity in the keychain, without a timestamp. It is not notarised: fine on
-  the Mac that built it, not for handing to others.
+- `scripts/build-app.sh` signs the sender (`--identifier net.gerdan.Pegel.cliairplay`) and then the app with the first
+  "Developer ID Application" identity in the keychain, both with the hardened runtime. The app carries the entitlement
+  `com.apple.security.device.audio-input`; the hardened runtime wants it for capturing sound.
+- For other Macs `scripts/release.sh` adds a signed timestamp and has Apple's notary service check it: [release.md](release.md).
 - Permissions belong to the bundle ID and, for a Developer ID build, survive a rebuild:
   **System Audio Recording** (the capture), **Local Network** (finding and reaching speakers),
   **Accessibility** (only for "Über macOS schalten"). The system asks for each when it is first needed; the
@@ -178,9 +177,3 @@ transport, level, the proxy's target), `--login-item on | off | status`, `--menu
   Local Network access but not the app's System Audio Recording. That is why checks against real speakers
   use the bare binary with a file as source, and checks of the capture use the app bundle with a stand-in
   sender.
-
-## The old settings app
-
-`ProxyAudioDeviceSettings/` (Objective-C, from upstream) still builds with `build-local.sh` but is not
-installed. Pegel is meant to replace it: target device is there, buffer size and device name are not yet
-in the menu (`padctl buffer <n>` meanwhile).

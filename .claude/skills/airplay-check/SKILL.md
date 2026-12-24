@@ -10,7 +10,7 @@ so far). Read the rules there before anything touches a real speaker.
 
 ## 1. Always first: the stand-in tests
 
-    Pegel/tests/run-standin-tests.sh
+    tests/run-standin-tests.sh
 
 About a minute, no network traffic to any speaker, no sound. Eleven `PASS` lines and "All stand-in checks
 passed." On a failure the folder with Pegel's and the stand-ins' logs is kept and named. This proves the
@@ -22,8 +22,8 @@ process) and the pairing flow. It proves nothing about a real receiver.
 Only the speakers `CLAUDE.local.md` names for tests. Silence at level 5: nothing is heard, but the speaker
 is taken for that time (it wakes, a session shows on it) and keeps that AirPlay level.
 
-    P=$PWD/Pegel; B=$P/.build/out/Products/Release/Pegel
-    python3 Pegel/tests/make_test_audio.py /tmp/pegel-audio
+    P=$PWD; B=$P/.build/out/Products/Release/Pegel
+    python3 tests/make_test_audio.py /tmp/pegel-audio
     PEGEL_CLIAIRPLAY=$P/vendor/cliairplay $B --airplay-test 1 --list
     PEGEL_CLIAIRPLAY=$P/vendor/cliairplay $B --airplay-test 40 --receiver "<A>" --receiver "<B>" \
         --stagger 3 --volume 5 --file /tmp/pegel-audio/silence.s16le.raw > /tmp/pegel-audio/run.log 2>&1
@@ -58,18 +58,18 @@ Signal only processes of your own run.
 ## 4. The capture, in the signed app
 
 The bundle has the System Audio Recording permission, the bare binary does not. A stand-in takes the audio.
-`make-app.sh` builds a bundle for this next to the installed app (same ID and signature, so the same
+`scripts/build-app.sh` builds a bundle for this next to the installed app (same ID and signature, so the same
 permission); remove it afterwards.
 
-    (cd Pegel && ./make-app.sh)
+    scripts/build-app.sh
     mkdir -p /tmp/pegel-cap; ip=<an unused address in the Mac's subnet>
     osascript -e 'get volume settings'                           # know level and mute before a tone plays
-    open -n $P/build/Pegel.app --env PEGEL_CLIAIRPLAY=$P/tests/standin_sender.py --env STANDIN_DIR=/tmp/pegel-cap \
+    open -n $P/build/app.noindex/Pegel.app --env PEGEL_CLIAIRPLAY=$P/tests/standin_sender.py --env STANDIN_DIR=/tmp/pegel-cap \
         --stdout /tmp/pegel-cap/pegel.log --stderr /tmp/pegel-cap/pegel.log \
         --args --airplay-test 9 --manual "StandIn@$ip:7000" --volume 10
     sleep 5; afplay /tmp/pegel-audio/tone.wav
     until ! pgrep -f "Pegel.app/Contents/MacOS/Pegel --airplay-test" >/dev/null; do sleep 1; done
-    rm -rf Pegel/build/Pegel.app
+    rm -rf build/app.noindex/Pegel.app
 
 `/tmp/pegel-cap/<ip>.raw` must then hold four seconds of 440 Hz (s16le stereo 44.1 kHz) with silence around
 it and no jump between neighbouring samples above about 70; analyse it with a few lines of Python. No audio

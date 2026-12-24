@@ -7,20 +7,17 @@ only an ear can tell is listed at the end and belongs to the owner.
 
 | Check | Command | Touches |
 |---|---|---|
-| Driver: wake recovery | `bash tests/run-audio-wake-tests.sh` | nothing (simulated callbacks) |
-| Driver: latency | `bash tests/run-audio-latency-tests.sh` | nothing |
-| Driver: level survives a restart | `sudo tools/install-local.sh --verify` | **the owner runs it**: reinstalls the driver, restarts the audio service twice |
-| Pegel: AirPlay engine against stand-ins | `Pegel/tests/run-standin-tests.sh` | nothing audible, no speaker; writes and removes one keychain entry |
+| Pegel: AirPlay engine against stand-ins | `tests/run-standin-tests.sh` | nothing audible, no speaker; writes and removes one keychain entry |
 | Pegel: capture | app bundle with a stand-in sender, see below | plays a quiet tone into the (silenced) system output |
 | Pegel: real speakers | bare binary with a file of silence, see below | opens AirPlay sessions on real speakers |
 | Pegel: the menu | `--preview`, see [pegel.md](pegel.md) | opens the menu on screen for some seconds |
 
-Run the two driver tests after any change to the driver, and `run-standin-tests.sh` after any change to
+The driver has its own tests in its own repository. Run `run-standin-tests.sh` after any change to
 `AirPlayEngine.swift`, `AirPlaySender.swift`, `AirPlayPairing.swift` or the test modes in `main.swift`.
 
 ## The stand-in sender
 
-`Pegel/tests/standin_sender.py` takes the place of `cliairplay` when `PEGEL_CLIAIRPLAY` points to it. It
+`tests/standin_sender.py` takes the place of `cliairplay` when `PEGEL_CLIAIRPLAY` points to it. It
 speaks the status protocol and writes the PCM it is fed to `$STANDIN_DIR/<receiver address>.raw`. That file
 is the stream *as heard*: frame `i` is audible at the requested start + `i / 44.1` ms. Two such files can be
 compared sample by sample (`check_sync.py`), which is the proof of being in step that no ear could give.
@@ -64,12 +61,12 @@ bytes, peak, the time of the first chunk and gaps.
 
 ## Recipes
 
-Set `P=$PWD/Pegel` and `B=$(cd Pegel && swift build -c release --arch arm64 --show-bin-path)/Pegel` first.
+Set `P=$PWD` and `B=$(swift build -c release --arch arm64 --show-bin-path)/Pegel` first.
 
 **Real speakers, inaudible.** The bare binary has the terminal's Local Network access. Silence at a low
 level; the speakers are occupied for that time and their AirPlay level is left at the value given.
 
-    python3 Pegel/tests/make_test_audio.py /tmp/pegel-audio
+    python3 tests/make_test_audio.py /tmp/pegel-audio
     PEGEL_CLIAIRPLAY=$P/vendor/cliairplay $B --airplay-test 1 --list
     PEGEL_CLIAIRPLAY=$P/vendor/cliairplay $B --airplay-test 40 --receiver "<name>" --receiver "<name 2>" \
         --stagger 3 --volume 5 --file /tmp/pegel-audio/silence.s16le.raw > /tmp/pegel-audio/run.log 2>&1
@@ -87,12 +84,12 @@ started.
 
 **The capture, in the signed app.** The app bundle has the permission for System Audio Recording; a
 stand-in takes the audio, so no speaker is needed and the app's missing or present network permission does
-not matter. `make-app.sh` builds the bundle for this next to the installed app; remove it afterwards
-(`rm -rf Pegel/build/Pegel.app`). To check the installed app instead, put `/Applications/Pegel.app` there.
+not matter. `scripts/build-app.sh` builds the bundle for this next to the installed app; remove it afterwards
+(`rm -rf build/app.noindex/Pegel.app`). To check the installed app instead, put `/Applications/Pegel.app` there.
 
-    (cd Pegel && ./make-app.sh)
+    scripts/build-app.sh
     mkdir -p /tmp/pegel-cap
-    open -n $P/build/Pegel.app --env PEGEL_CLIAIRPLAY=$P/tests/standin_sender.py --env STANDIN_DIR=/tmp/pegel-cap \
+    open -n $P/build/app.noindex/Pegel.app --env PEGEL_CLIAIRPLAY=$P/tests/standin_sender.py --env STANDIN_DIR=/tmp/pegel-cap \
         --stdout /tmp/pegel-cap/pegel.log --stderr /tmp/pegel-cap/pegel.log \
         --args --airplay-test 9 --manual "StandIn@<an address in the Mac's subnet>:7000" --volume 10
     sleep 5; afplay /tmp/pegel-audio/tone.wav
@@ -102,9 +99,9 @@ about 70 between neighbouring samples, and silence around it. The tone goes to t
 level it has; it should be silenced by the capture. Check the output level before (see "Rules").
 
 **A change of the output device while sending.** Same as the capture recipe with a longer run and three
-tones in a row; in between `build/padctl default-output <another device>` and back. Expected: "default
+tones in a row; in between `$DRIVER/build/padctl default-output <another device>` and back. Expected: "default
 output changed", "source restarted", and the tone after the second change complete. Put the default output
-back and read `build/padctl status` and the level afterwards.
+back and read `$DRIVER/build/padctl status` and the level afterwards.
 
 ## Rules for anything that touches the owner's Mac or home
 
@@ -124,6 +121,13 @@ back and read `build/padctl status` and the level afterwards.
 - **Leave things as they were:** default output and input, the driver's target (`padctl status`), the level,
   the running Pegel, no leftover sender processes (`pgrep -lf cliairplay`), no second Pegel in the menu bar.
 - zsh on the owner's Mac shadows `log` and `ls`: use `/usr/bin/log` and `/bin/ls`.
+
+## What was checked, 2026-12-25 (own repository, hardened runtime)
+
+- `run-standin-tests.sh`: all eleven checks passed.
+- The capture in the signed bundle with hardened runtime and audio input entitlement: `--tap-capture 5` gave 4.98 s
+  without a gap and with sound in it; the permission given before was kept.
+- Not checked: sending to a real speaker with the hardened sender; the app on a Mac without the driver.
 
 ## What was checked, 2026-12-13 (macOS 27.2.1, Apple silicon)
 
