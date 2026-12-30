@@ -29,6 +29,9 @@ final class AudioModel: ObservableObject {
     @Published private(set) var volumeAvailable = false
     @Published private(set) var sampleRate: Double = 0
     @Published private(set) var launchAtLogin = false
+    /// Pause the player when headphones are taken off.
+    @Published private(set) var pausesWhenTakenOff = true
+    private let pausesKey = "pauseWhenHeadphonesTakenOff"
     /// AirPlay receivers as the system's Sound menu lists them. Empty until read once.
     @Published private(set) var airPlayNames: [String] = []
     @Published private(set) var airPlayActive: Set<String> = []
@@ -60,7 +63,11 @@ final class AudioModel: ObservableObject {
     private var wornHeadphones: Set<String> = []
     private var headphonesSeen = false
     /// The output before headphones took over, to go back to when they are taken off. Not noted while they are in use.
-    private var outputBeforeHeadphones: String?
+    /// On disk, because the app may be started anew in between.
+    private var outputBeforeHeadphones: String? {
+        get { defaults.string(forKey: "outputBeforeHeadphones") }
+        set { if newValue != outputBeforeHeadphones { defaults.set(newValue, forKey: "outputBeforeHeadphones") } }
+    }
     /// The headphones the output was moved to because they were put on.
     private var headphonesInCharge: String?
     /// Headphones macOS had hidden, being connected anew.
@@ -99,6 +106,7 @@ final class AudioModel: ObservableObject {
         })
         airPlayNames = defaults.stringArray(forKey: airPlayNamesKey) ?? []
         airPlayViaSystem = defaults.bool(forKey: airPlayViaSystemKey)
+        pausesWhenTakenOff = defaults.object(forKey: pausesKey) as? Bool ?? true
         // For screenshots: PEGEL_HIDE_RECEIVERS="Name 1,Name 2" leaves receivers out of the list.
         let hidden = Set((ProcessInfo.processInfo.environment["PEGEL_HIDE_RECEIVERS"] ?? "")
             .split(separator: ",").map(String.init))
@@ -297,6 +305,7 @@ final class AudioModel: ObservableObject {
         let worn = currentlyWorn
         // Headphones already worn when the app starts are listed, but the output stays where it is.
         let putOn = headphonesSeen || Date().timeIntervalSince(started) > 5 ? worn.subtracting(wornHeadphones) : []
+        if !headphonesSeen, let active = activeOutputUID, worn.contains(active) { headphonesInCharge = active }
         headphonesSeen = true
         wornHeadphones = worn
         if let uid = putOn.first {
@@ -305,6 +314,16 @@ final class AudioModel: ObservableObject {
             headphonesInCharge = uid
             useHeadphones(uid, patience: 1.5)
         } else if let uid = headphonesInCharge, !worn.contains(uid) {
+            // Before the output moves back, so that nothing goes on through the speakers. macOS pauses many players
+            // itself; it goes first, because it also resumes those when the earbuds are put back in.
+            if pausesWhenTakenOff {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                    onMainRunLoop {
+                        guard let self, self.headphonesInCharge == uid, !self.currentlyWorn.contains(uid) else { return }
+                        MediaPlayback.pause()
+                    }
+                }
+            }
             // Not at once: an earbud is often only put right.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                 onMainRunLoop { self?.leaveHeadphones(uid) }
@@ -406,6 +425,11 @@ final class AudioModel: ObservableObject {
         guard volumeAvailable else { return }
         AudioSystem.setMuted(controlDevice, !muted)
         refreshLevel()
+    }
+
+    func setPausesWhenTakenOff(_ pauses: Bool) {
+        pausesWhenTakenOff = pauses
+        defaults.set(pauses, forKey: pausesKey)
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {

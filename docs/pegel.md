@@ -33,6 +33,7 @@ that part is in [airplay.md](airplay.md).
       AudioSystem.swift      thin wrapper around Core Audio: devices, defaults, level, mute, listeners
       ProxyControl.swift     the driver's box protocol (driver.md in the driver's repository)
       BluetoothHeadphones.swift  AirPods: worn or not, hidden by macOS or not, showing hidden ones
+      MediaPlayback.swift    the pause command for the current player
       DeviceStyle.swift      title, subtitle and symbol per device; the green; the round badge; the menu bar mark
       SystemSoundMenu.swift  operates the system's Sound menu through Accessibility (AirPlay, old way)
       SystemAudioTap.swift   captures the system's sound            ┐
@@ -71,7 +72,11 @@ that part is in [airplay.md](airplay.md).
   its level itself since `4b0fc22`; this stays as a second line.
 - **AirPods.** `BluetoothHeadphones` reads once a second, while headphones are connected, whether they are worn and whether
   macOS hides them. Put on: `headphonesChanged` moves the output to them. Both out for 1.5 s: back to the output noted in
-  `outputBeforeHeadphones`. Another output chosen in the menu meanwhile stays. AirPods worn when the app starts change nothing.
+  `outputBeforeHeadphones`. Another output chosen in the menu meanwhile stays. AirPods worn when the app starts change nothing then,
+  but if they are the output, taking them out counts.
+  - Half a second after both are out the player is paused (`pauseWhenHeadphonesTakenOff`), before the output moves. macOS pauses
+    many players itself and goes first. The command is `MRMediaRemoteSendCommand(1)` from the private MediaRemote framework:
+    it reaches the current player only, and nothing that ignores media keys. The public play key toggles, so it is no use here.
   - macOS connects AirPods with their device *hidden*: not in the list of devices, and making it the default is ignored
     without an error. It is found with `kAudioHardwarePropertyTranslateUIDToDevice` (`<ADDRESS>:output`).
   - macOS shows and selects them itself when they are put on, unless its log calls the route `VirtualBluetooth`. That was
@@ -92,6 +97,8 @@ that part is in [airplay.md](airplay.md).
 | `localVolumeBeforeAirPlay` | the Mac's level while sending, to put back if the app ended without doing so |
 | `airPlayClientID` | the identity used for pairing |
 | `outputToReturnTo`, `fallbackOutputUID` | set while the app has moved the output to a fallback because the proxy's target was gone |
+| `outputBeforeHeadphones` | the output to go back to when AirPods are taken out |
+| `pauseWhenHeadphonesTakenOff` | the switch "AirPods: beim Absetzen pausieren", on if not set |
 | `airPlayNames` | names last read from the system's Sound menu (only the old way) |
 
 A binary started from `.build/` instead of the app bundle uses the domain `Pegel` instead.

@@ -14,7 +14,8 @@ Unpack it, move Pegel to Applications, open it. It is signed and checked by Appl
 ## What it does
 
 - **Switch devices** from one menu, with the level remembered per device.
-- **AirPods:** the sound moves to them when you put them on and back when you take them out.
+- **AirPods:** the sound moves to them when you put them on and back when you take them out; the player is paused
+  first (a switch in the menu).
 - **AirPlay to several speakers at once**, in step, each with its own level, about half a second behind the Mac. The Mac itself
   is silent meanwhile; the volume keys move all speakers together. An Apple TV wants a pairing with a code first.
 - **Volume keys for interfaces that have none** (many USB audio interfaces): needs the driver "Proxy Audio Device" from

@@ -44,6 +44,16 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
     private lazy var loginView = SwitchItemView(title: L("Bei Anmeldung starten", "Launch at Login")) { [weak self] isOn in
         self?.model.setLaunchAtLogin(isOn)
     }
+    private lazy var pauseView = SwitchItemView(title: L("AirPods: beim Absetzen pausieren", "AirPods: Pause When Taken Out")) { [weak self] isOn in
+        self?.model.setPausesWhenTakenOff(isOn)
+    }
+    private lazy var pauseItem: NSMenuItem = {
+        let item = NSMenuItem()
+        item.view = pauseView
+        item.toolTip = L("Pausiert die Wiedergabe wie die Taste auf der Tastatur, bevor der Ton auf die Lautsprecher zurückgeht.",
+                         "Pauses playback like the key on the keyboard before the sound goes back to the speakers.")
+        return item
+    }()
     private lazy var viaSystemView = SwitchItemView(title: L("Über macOS schalten", "Switch through macOS")) { [weak self] isOn in
         self?.model.setAirPlayViaSystem(isOn)
     }
@@ -119,7 +129,7 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
         return (devices + direct + ["\(model.airPlayViaSystem)", "\(model.airPlaySenderAvailable)"]
                 + model.airPlayNames + model.airPlayActive.sorted()
                 + [model.activeOutputUID ?? "-", model.activeInputUID ?? "-", "\(model.proxyInstalled)",
-                   model.revealingUID ?? "-", "\(model.launchAtLogin)", "\(model.airPlayBusy)", model.airPlayProblem ?? "-",
+                   model.revealingUID ?? "-", "\(model.launchAtLogin)", "\(model.pausesWhenTakenOff)", "\(model.airPlayBusy)", model.airPlayProblem ?? "-",
                    "\(model.airPlayNeedsPermission)"]).joined(separator: "\n")
     }
 
@@ -149,6 +159,8 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
                                   action: #selector(openSoundSettings), keyEquivalent: "")
         settings.target = self
         menu.addItem(settings)
+        pauseView.isOn = model.pausesWhenTakenOff
+        menu.addItem(pauseItem)
         loginView.isOn = model.launchAtLogin
         menu.addItem(loginItem)
 
