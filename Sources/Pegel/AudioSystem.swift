@@ -11,6 +11,8 @@ struct AudioDeviceInfo: Identifiable, Hashable {
     let hasInput: Bool
     let hasOwnVolume: Bool
     let sampleRate: Double
+    /// Kept out of the system's list of devices by macOS (AirPods it has connected but not put to use).
+    var hidden = false
 
     var isProxy: Bool { uid == ProxyControl.deviceUID }
 }
@@ -93,6 +95,10 @@ enum AudioSystem {
         return Int(size) / MemoryLayout<AudioStreamID>.size
     }
 
+    static func isHidden(_ device: AudioDeviceID) -> Bool {
+        (read(device, address(kAudioDevicePropertyIsHidden), initial: UInt32(0)) ?? 0) != 0
+    }
+
     static func info(_ device: AudioDeviceID) -> AudioDeviceInfo? {
         guard let uid = readString(device, kAudioDevicePropertyDeviceUID),
               let name = readString(device, kAudioObjectPropertyName) else { return nil }
@@ -116,6 +122,11 @@ enum AudioSystem {
     static func defaultDevice(input: Bool) -> AudioDeviceID {
         let selector = input ? kAudioHardwarePropertyDefaultInputDevice : kAudioHardwarePropertyDefaultOutputDevice
         return read(system, address(selector), initial: unknown) ?? unknown
+    }
+
+    /// Where alerts and other system sounds go.
+    static func defaultSystemOutput() -> AudioDeviceID {
+        read(system, address(kAudioHardwarePropertyDefaultSystemOutputDevice), initial: unknown) ?? unknown
     }
 
     static func setDefaultOutput(_ device: AudioDeviceID) {

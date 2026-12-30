@@ -55,6 +55,17 @@ final class AudioModel: ObservableObject {
     private let fallbackKey = "fallbackOutputUID"
     private var fallbackCheckPending = false
     private var returnPending = false
+    private let headphones = BluetoothHeadphones()
+    /// Headphones that were last seen worn, by UID.
+    private var wornHeadphones: Set<String> = []
+    private var headphonesSeen = false
+    /// The output before headphones took over, to go back to when they are taken off. Not noted while they are in use.
+    private var outputBeforeHeadphones: String?
+    /// The headphones the output was moved to because they were put on.
+    private var headphonesInCharge: String?
+    /// Headphones macOS had hidden, being connected anew.
+    @Published private(set) var revealingUID: String?
+    private let started = Date()
     private let isPreview = CommandLine.arguments.contains("--preview")
     private var localOutputNames: Set<String> = []
     private var defaultOutputIsAirPlay = false
@@ -115,6 +126,8 @@ final class AudioModel: ObservableObject {
             restoreProxyVolume()
         }
         holdRemembering = false
+        headphones.onChange = { [weak self] in self?.headphonesChanged() }
+        headphones.start()
     }
 
     /// The audio service restarted: object IDs and listeners are gone, and the driver starts at full level.
@@ -144,6 +157,11 @@ final class AudioModel: ObservableObject {
         // An AirPlay receiver the system has selected shows up as a device of its own; it is listed
         // in the AirPlay section instead.
         outputs = all.filter { $0.hasOutput && !$0.isProxy && $0.transport != kAudioDeviceTransportTypeAirPlay }
+        for state in headphones.states.values.sorted(by: { $0.uid < $1.uid }) where !outputs.contains(where: { $0.uid == state.uid }) {
+            guard var device = AudioSystem.info(state.device) else { continue }
+            device.hidden = true
+            outputs.append(device)
+        }
         localOutputNames = Set(all.filter { $0.hasOutput && $0.transport != kAudioDeviceTransportTypeAirPlay }.map(\.name))
         inputs = all.filter { $0.hasInput && !$0.isProxy }
 
@@ -158,6 +176,16 @@ final class AudioModel: ObservableObject {
             airPlayActive = []
         }
         activeOutputUID = viaProxy ? ProxyControl.targetUID() : defaultOutputInfo?.uid
+        // macOS moves only the output to AirPods, not the system sounds. With those left on the proxy it takes the
+        // route for a virtual one ("VirtualBluetooth" in its log) and no longer switches by itself the next time.
+        if !isPreview, let output = defaultOutputInfo, headphones.states.values.contains(where: { $0.uid == output.uid }),
+           AudioSystem.defaultSystemOutput() == ProxyControl.device, proxyInstalled {
+            AudioSystem.setDefaultOutput(output.id)
+        }
+        if headphonesInCharge == nil, revealingUID == nil, !defaultOutputIsAirPlay, let active = activeOutputUID,
+           defaultOutputInfo.map({ !Self.isBluetooth($0) }) ?? false {
+            outputBeforeHeadphones = active
+        }
         sampleRate = outputs.first { $0.uid == activeOutputUID }?.sampleRate ?? defaultOutputInfo?.sampleRate ?? 0
 
         let defaultInput = AudioSystem.defaultDevice(input: true)
@@ -250,17 +278,98 @@ final class AudioModel: ObservableObject {
         }
     }
 
+    // MARK: Headphones put on and taken off
+
+    private static func isBluetooth(_ device: AudioDeviceInfo) -> Bool {
+        device.transport == kAudioDeviceTransportTypeBluetooth || device.transport == kAudioDeviceTransportTypeBluetoothLE
+    }
+
+    private var currentlyWorn: Set<String> {
+        Set(headphones.states.values.filter { $0.worn == true }.map(\.uid))
+    }
+
+    /// Putting AirPods on moves the output to them, taking both out moves it back. Only the change counts: another
+    /// output chosen by hand while they are worn stays.
+    private func headphonesChanged() {
+        defer { refresh() }
+        // Connecting them anew makes them look taken off for a moment.
+        guard !isPreview, revealingUID == nil else { return }
+        let worn = currentlyWorn
+        // Headphones already worn when the app starts are listed, but the output stays where it is.
+        let putOn = headphonesSeen || Date().timeIntervalSince(started) > 5 ? worn.subtracting(wornHeadphones) : []
+        headphonesSeen = true
+        wornHeadphones = worn
+        if let uid = putOn.first {
+            guard !sendingAirPlay else { return }
+            refresh()
+            headphonesInCharge = uid
+            useHeadphones(uid, patience: 1.5)
+        } else if let uid = headphonesInCharge, !worn.contains(uid) {
+            // Not at once: an earbud is often only put right.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                onMainRunLoop { self?.leaveHeadphones(uid) }
+            }
+        }
+    }
+
+    private func useHeadphones(_ uid: String, patience: TimeInterval) {
+        refresh()
+        guard let device = outputs.first(where: { $0.uid == uid }) else { return }
+        guard device.hidden else {
+            if uid != activeOutputUID { AudioSystem.setDefaultOutput(device.id) }
+            refreshSoon()
+            return
+        }
+        guard revealingUID == nil else { return }
+        revealingUID = uid
+        headphones.reveal(uid: uid, patience: patience) { [weak self] shown in
+            guard let self else { return }
+            self.revealingUID = nil
+            self.refresh()
+            if shown, let device = self.outputs.first(where: { $0.uid == uid }) {
+                AudioSystem.setDefaultOutput(device.id)
+            } else if self.headphonesInCharge == uid {
+                self.headphonesInCharge = nil
+            }
+            NSLog("Pegel: headphones hidden by macOS %@", shown ? "are shown now" : "could not be shown")
+            // The earbud status arrives a moment after the connection; until then they count as worn.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                onMainRunLoop { self?.headphonesChanged() }
+            }
+            self.refreshSoon()
+        }
+    }
+
+    private func leaveHeadphones(_ uid: String) {
+        guard headphonesInCharge == uid, revealingUID == nil, !currentlyWorn.contains(uid) else { return }
+        refresh()
+        headphonesInCharge = nil
+        guard !sendingAirPlay, let back = outputBeforeHeadphones, back != activeOutputUID,
+              let device = outputs.first(where: { $0.uid == back }) else { return }
+        route(to: device)
+    }
+
     // MARK: Actions
 
     func selectOutput(_ device: AudioDeviceInfo) {
+        // Another output chosen by hand: taking the headphones off no longer moves the output.
+        headphonesInCharge = headphones.states.values.contains { $0.uid == device.uid && $0.worn != nil } ? device.uid : nil
         if sendingAirPlay {
             // Like in the system's menu: choosing a local device ends AirPlay.
             stopSendingAirPlay()
             if device.uid == activeOutputUID { return }
         }
         guard device.uid != activeOutputUID || !airPlayActive.isEmpty else { return }
+        route(to: device)
+    }
+
+    private func route(to device: AudioDeviceInfo) {
         airPlayActive = []
         clearReturn()
+        if device.hidden {
+            useHeadphones(device.uid, patience: 0)
+            return
+        }
         if device.hasOwnVolume {
             AudioSystem.setDefaultOutput(device.id)
         } else if proxyInstalled {

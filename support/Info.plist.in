@@ -15,6 +15,7 @@
     <key>LSMinimumSystemVersion</key><string>14.4</string>
     <key>LSUIElement</key><true/>
     <key>NSAudioCaptureUsageDescription</key><string>Pegel sendet den Ton des Mac an AirPlay-Lautsprecher.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key><string>Pegel erkennt, wann du deine AirPods trägst, und schaltet den Ton auf sie um.</string>
     <key>NSLocalNetworkUsageDescription</key><string>Pegel findet AirPlay-Lautsprecher im Netzwerk und sendet den Ton des Mac an sie.</string>
     <key>NSBonjourServices</key>
     <array>

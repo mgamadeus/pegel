@@ -14,6 +14,7 @@ Unpack it, move Pegel to Applications, open it. It is signed and checked by Appl
 ## What it does
 
 - **Switch devices** from one menu, with the level remembered per device.
+- **AirPods:** the sound moves to them when you put them on and back when you take them out.
 - **AirPlay to several speakers at once**, in step, each with its own level, about half a second behind the Mac. The Mac itself
   is silent meanwhile; the volume keys move all speakers together. An Apple TV wants a pairing with a code first.
 - **Volume keys for interfaces that have none** (many USB audio interfaces): needs the driver "Proxy Audio Device" from
@@ -21,7 +22,7 @@ Unpack it, move Pegel to Applications, open it. It is signed and checked by Appl
   separately. Everything else works without it.
 
 macOS asks for *System Audio Recording* and *Local Network* when AirPlay is first used, and for *Accessibility* only if the
-switch "Switch through macOS" is on. The interface is German or English, after the system's language.
+switch "Switch through macOS" is on. *Bluetooth* is for noticing when AirPods are worn. The interface is German or English, after the system's language.
 
 ## Build
 

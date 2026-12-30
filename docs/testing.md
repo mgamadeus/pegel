@@ -122,6 +122,16 @@ back and read `$DRIVER/build/padctl status` and the level afterwards.
   the running Pegel, no leftover sender processes (`pgrep -lf cliairplay`), no second Pegel in the menu bar.
 - zsh on the owner's Mac shadows `log` and `ls`: use `/usr/bin/log` and `/bin/ls`.
 
+## What was checked, 2026-12-30 (AirPods Pro 3, macOS 27.2, proxy as output)
+
+- **By the owner:** put on after ten seconds in the closed case, with music playing and without: works. Both times the log
+  shows macOS moving the output itself, without a disconnect.
+- **By the owner, with a build before the system sounds were moved too:** the way through a new connection works as well,
+  about four seconds, with the two sounds in the earbuds. Not run since the wait of 1.5 s was put in front of it.
+- System sounds move from the proxy to the AirPods when Pegel starts while they are the output (`system_profiler SPAudioDataType`).
+- Not checked: AirPods playing from the iPhone at that moment (Pegel cannot see that), other headphones, AirPods Max,
+  a Mac without the driver, refusing the Bluetooth permission.
+
 ## What was checked, 2026-12-25 (own repository, hardened runtime)
 
 - `run-standin-tests.sh`: all eleven checks passed.

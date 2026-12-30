@@ -19,6 +19,8 @@ State of 2026-12-25. Finished items are removed from the open lists; what they s
 | App icon | a volume knob with a green arc on dark glass, chosen from three drafts (`design/logo/`) | owner, 2026-12-13 |
 | Menu bar | the same knob instead of the system's speaker symbol; drawn in code, the arc follows the level, struck through when muted; the AirPlay symbol while sending | owner asked for the knob, 2026-12-13; the rest built that way |
 | Undocking | when the proxy's target is gone the app moves to the Mac's speakers by itself and returns when it is back | owner asked for it, 2026-12-15 |
+| AirPods | put on: the output moves to them; both taken out: back to the output before | owner asked for it, 2026-12-30, and tested it |
+| Taking AirPods out ends playback | right as it is (it could be something private); macOS pauses the player, not Pegel | owner, 2026-12-30 |
 | Where the app runs from | `/Applications/Pegel.app`, installed by `scripts/install-local.sh`, starting at login | owner, 2026-12-13 |
 
 ## The owner still has to decide
@@ -51,7 +53,9 @@ In the order that seems most useful.
    forget a pairing.
 5. From the first concept, not started: level meter of the active microphone, shortcuts for favourite
    devices, sample rate, a hint when the target device is gone.
-6. Tighter sync (PTP) for two speakers in one room: needs a helper running as root. Only if the owner asks.
+6. A player that does not pause when AirPods are taken out goes on through the speakers. Asked the owner on 2026-12-30
+   whether Pegel should mute then; no answer yet.
+7. Tighter sync (PTP) for two speakers in one room: needs a helper running as root. Only if the owner asks.
 
 ## Not worth doing, and why
 

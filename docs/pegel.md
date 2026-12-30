@@ -32,6 +32,7 @@ that part is in [airplay.md](airplay.md).
       AudioModel.swift       the state the menu shows and every action behind it (@MainActor)
       AudioSystem.swift      thin wrapper around Core Audio: devices, defaults, level, mute, listeners
       ProxyControl.swift     the driver's box protocol (driver.md in the driver's repository)
+      BluetoothHeadphones.swift  AirPods: worn or not, hidden by macOS or not, showing hidden ones
       DeviceStyle.swift      title, subtitle and symbol per device; the green; the round badge; the menu bar mark
       SystemSoundMenu.swift  operates the system's Sound menu through Accessibility (AirPlay, old way)
       SystemAudioTap.swift   captures the system's sound            ┐
@@ -68,6 +69,16 @@ that part is in [airplay.md](airplay.md).
 - **After a restart of the audio service** (`kAudioHardwarePropertyServiceRestarted`) the model holds back
   remembering for a moment and puts the proxy's level back if it came up at 0 or 100 %. The driver stores
   its level itself since `4b0fc22`; this stays as a second line.
+- **AirPods.** `BluetoothHeadphones` reads once a second, while headphones are connected, whether they are worn and whether
+  macOS hides them. Put on: `headphonesChanged` moves the output to them. Both out for 1.5 s: back to the output noted in
+  `outputBeforeHeadphones`. Another output chosen in the menu meanwhile stays. AirPods worn when the app starts change nothing.
+  - macOS connects AirPods with their device *hidden*: not in the list of devices, and making it the default is ignored
+    without an error. It is found with `kAudioHardwarePropertyTranslateUIDToDevice` (`<ADDRESS>:output`).
+  - macOS shows and selects them itself when they are put on, unless its log calls the route `VirtualBluetooth`. That was
+    seen when the output was the AirPods and the system sounds still the proxy; its other way, waiting for an idle Mac,
+    never comes because the driver's stream counts as playing. So `refresh` moves the system sounds to the AirPods too.
+  - Still hidden after 1.5 s (at once when chosen in the menu): disconnect and connect, which gives a visible device. It is
+    heard in the earbuds as two sounds. The clean call (`CBController modifyDevice`) wants an entitlement only Apple has.
 - **Start at login** is `SMAppService.mainApp`; it registers the app at the path it runs from, so it is
   switched on from the installed bundle (see "Build, run, look at it").
 
@@ -108,6 +119,10 @@ A binary started from `.build/` instead of the app bundle uses the domain `Pegel
 - `kAudioHardwareServiceDeviceProperty_VirtualMainVolume` needs `import AudioToolbox`.
 - `open` returns error −600 when the app is started again right after an instance ended; wait a second.
 - The app is `LSUIElement`: bring it forward with `NSApp.activate(ignoringOtherApps: true)` before an alert.
+
+- **Do not read all custom properties of Apple's Bluetooth audio device** to look for something: the audio service restarted
+  right after that (2026-12-30), and with it the level changed. The three the app reads (`iede`, `iesp`, `iess`) are harmless.
+- `IOBluetoothDevice` has `inEar` and the like; they stayed 0 with both earbuds worn.
 
 ## Build, run, look at it
 
@@ -171,7 +186,7 @@ transport, level, the proxy's target), `--login-item on | off | status`, `--menu
 - For other Macs `scripts/release.sh` adds a signed timestamp and has Apple's notary service check it: [release.md](release.md).
 - Permissions belong to the bundle ID and, for a Developer ID build, survive a rebuild:
   **System Audio Recording** (the capture), **Local Network** (finding and reaching speakers),
-  **Accessibility** (only for "Über macOS schalten"). The system asks for each when it is first needed; the
+  **Bluetooth** (AirPods), **Accessibility** (only for "Über macOS schalten"). The system asks for each when it is first needed; the
   person answers, never a script.
 - A bare binary started from a terminal is judged by the terminal's permissions: it has the terminal's
   Local Network access but not the app's System Audio Recording. That is why checks against real speakers

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (2026-12-30)
+
+- AirPods: the sound moves to them when they are put on and back when both are taken out, also with the proxy driver in use.
+- AirPods that macOS has connected but keeps hidden are in the list and can be chosen.
+- Asks for the Bluetooth permission.
+
 ## 0.2.0 (2026-12-25)
 
 - Own repository, download for other Macs, notarised by Apple.

@@ -111,7 +111,7 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
 
     private func currentSignature() -> String {
         let devices = (model.outputs + model.inputs)
-            .map { "\($0.uid)|\($0.name)|\($0.sampleRate)|\($0.hasOwnVolume)|\($0.hasOutput)|\($0.hasInput)" }
+            .map { "\($0.uid)|\($0.name)|\($0.sampleRate)|\($0.hasOwnVolume)|\($0.hidden)|\($0.hasOutput)|\($0.hasInput)" }
         let direct = model.receivers.map { receiver -> String in
             let state = model.receiverStates[receiver.id]
             return "\(receiver.id)|\(receiver.name)|\(receiver.model)|\(state.map { "\($0.phase)" } ?? "-")|\(state?.message ?? "-")"
@@ -119,7 +119,7 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
         return (devices + direct + ["\(model.airPlayViaSystem)", "\(model.airPlaySenderAvailable)"]
                 + model.airPlayNames + model.airPlayActive.sorted()
                 + [model.activeOutputUID ?? "-", model.activeInputUID ?? "-", "\(model.proxyInstalled)",
-                   "\(model.launchAtLogin)", "\(model.airPlayBusy)", model.airPlayProblem ?? "-",
+                   model.revealingUID ?? "-", "\(model.launchAtLogin)", "\(model.airPlayBusy)", model.airPlayProblem ?? "-",
                    "\(model.airPlayNeedsPermission)"]).joined(separator: "\n")
     }
 
@@ -267,7 +267,11 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
         if selected { item.setAccessibilityValue(L("ausgewählt", "selected")) }
 
         var subtitle = style.subtitle
-        if !input, !device.hasOwnVolume {
+        if !input, device.uid == model.revealingUID {
+            subtitle = L("Verbindet …", "Connecting…")
+        } else if !input, device.hidden {
+            subtitle = L("Bluetooth · bereit", "Bluetooth · ready")
+        } else if !input, !device.hasOwnVolume {
             let note = model.proxyInstalled ? L("über Proxy", "via proxy") : L("ohne Lautstärkeregelung", "no volume control")
             subtitle = subtitle.isEmpty ? note : "\(subtitle) · \(note)"
             item.toolTip = model.proxyInstalled
